@@ -1,0 +1,61 @@
+name: daily-tracker
+
+on:
+  workflow_dispatch:
+  # Activate by uncommenting the schedule line below.
+  # 22:00 UTC = 07:00 KST.
+  # schedule:
+  #   - cron: '0 22 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Restore SQLite + snapshots
+        uses: actions/cache@v4
+        with:
+          path: |
+            data
+            snapshots
+          key: tracker-state-${{ github.run_id }}
+          restore-keys: |
+            tracker-state-
+
+      - name: Seed (idempotent; cheap to re-run weekly, but here every run)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: tracker seed
+
+      - name: Daily pipeline
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: tracker daily
+
+      - name: Save SQLite + snapshots
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data
+            snapshots
+          key: tracker-state-${{ github.run_id }}
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./output
+          publish_branch: gh-pages

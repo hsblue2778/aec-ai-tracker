@@ -1,0 +1,33 @@
+[project]
+name = "aec-ai-tracker"
+version = "0.1.0"
+description = "Daily Korean dashboard of trending AEC + AI GitHub repositories"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "gql[httpx]>=3.5",
+    "pydantic>=2.6",
+    "anthropic>=0.40",
+    "jinja2>=3.1",
+    "typer>=0.12",
+    "python-dotenv>=1.0",
+    "tenacity>=8.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+tracker = "tracker.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

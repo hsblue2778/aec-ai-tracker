@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>AEC + AI 화제 트래커 — {{ today }}</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --border: #2a2f3a;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --accent: #4f8cff;
+    --warn: #ff7a59;
+  }
+  * { box-sizing: border-box; }
+  body > input[type="radio"] { position: absolute; left: -9999px; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  h1 { margin: 0; font-size: 20px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .toggles { margin-left: auto; display: flex; gap: 8px; }
+  .toggles label {
+    padding: 4px 12px; border: 1px solid var(--border);
+    border-radius: 999px; cursor: pointer; font-size: 13px;
+  }
+  .toggles input { display: none; }
+  .toggles input:checked + label {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  nav.tabs {
+    display: flex; gap: 4px; padding: 0 32px;
+    border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  nav.tabs label {
+    padding: 12px 16px; cursor: pointer; font-size: 14px;
+    border-bottom: 2px solid transparent; color: var(--muted);
+  }
+  nav.tabs input { display: none; }
+  nav.tabs input:checked + label { color: var(--text); border-bottom-color: var(--accent); }
+  main { padding: 24px 32px; }
+  .section { display: none; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  .card h2 { margin: 0 0 8px 0; font-size: 16px; }
+  .card h2 a { color: var(--text); text-decoration: none; }
+  .card h2 a:hover { text-decoration: underline; }
+  .card .stats { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .card .summary, .card .why, .card .hot { font-size: 14px; margin: 8px 0; }
+  .card .why { color: var(--accent); }
+  .card .hot ul { padding-left: 18px; margin: 4px 0; }
+  .card .warn { color: var(--warn); font-size: 13px; margin-top: 8px; }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+  .insufficient { color: var(--muted); font-style: italic; font-size: 12px; }
+
+  /* Tab visibility (CSS-only) */
+  {% for cat in categories %}
+  #tab-{{ cat }}:checked ~ main #section-{{ cat }} { display: block; }
+  {% endfor %}
+
+  /* Range visibility (CSS-only) */
+  {% for r in ranges %}
+  #range-{{ r }}:checked ~ main .range-{{ r }} { display: block; }
+  #range-{{ r }}:checked ~ main .range:not(.range-{{ r }}) { display: none; }
+  {% endfor %}
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    header { padding: 16px; gap: 8px; }
+    h1 { font-size: 17px; }
+    .meta { font-size: 12px; }
+    .toggles { margin-left: 0; width: 100%; justify-content: flex-start; }
+    .toggles label { padding: 4px 10px; font-size: 12px; }
+    nav.tabs { padding: 0 8px; gap: 0; overflow-x: auto; flex-wrap: nowrap; }
+    nav.tabs label { padding: 10px 12px; font-size: 13px; white-space: nowrap; }
+    main { padding: 16px; }
+    .grid { grid-template-columns: 1fr; gap: 12px; }
+    .card { padding: 14px; }
+    .card h2 { font-size: 15px; word-break: break-all; }
+    .card .stats { gap: 8px; font-size: 12px; }
+    .card .summary, .card .why, .card .hot { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+{% for r in ranges %}
+<input type="radio" name="range" id="range-{{ r }}" {% if r == 'daily' %}checked{% endif %}>
+{% endfor %}
+
+{% for cat in categories %}
+<input type="radio" name="cat" id="tab-{{ cat }}" {% if loop.first %}checked{% endif %}>
+{% endfor %}
+
+<header>
+  <h1>AEC + AI GitHub 화제 트래커</h1>
+  <span class="meta">{{ today }} 기준 · 후보 {{ total_repos }}개</span>
+  <div class="toggles">
+    {% for r in ranges %}
+    <label for="range-{{ r }}">{{ range_labels[r] }}</label>
+    {% endfor %}
+  </div>
+</header>
+
+<nav class="tabs">
+  {% for cat in categories %}
+  <label for="tab-{{ cat }}">{{ category_labels[cat] }}</label>
+  {% endfor %}
+</nav>
+
+<main>
+  {% for cat in categories %}
+  <section class="section" id="section-{{ cat }}">
+    {% for r in ranges %}
+    <div class="range range-{{ r }}">
+      {% set cards = data[r][cat] %}
+      {% if cards %}
+      <div class="grid">
+        {% for c in cards %}
+        <article class="card">
+          <h2><a href="https://github.com/{{ c.full_name }}" target="_blank" rel="noopener">{{ c.full_name }}</a></h2>
+          <div class="stats">
+            <span>★ {{ c.stars }}</span>
+            <span>+{{ c.star_delta }} 별</span>
+            <span>+{{ c.discussion_delta }} 코멘트·참여자</span>
+            <span>점수 {{ '%.2f'|format(c.final_score) }}</span>
+          </div>
+          {% if c.summary_md %}
+          <div class="summary">{{ c.summary_md }}</div>
+          {% else %}
+          <div class="summary insufficient">{{ c.description or "(설명 없음)" }}</div>
+          {% endif %}
+          {% if c.why_hot_md %}<div class="why">{{ c.why_hot_md }}</div>{% endif %}
+          {% if c.hot_items_md %}<div class="hot">{{ c.hot_items_md|safe }}</div>{% endif %}
+          {% if c.abuse_note %}<div class="warn">⚠ {{ c.abuse_note }}</div>{% endif %}
+          {% if c.insufficient_data %}<div class="insufficient">데이터 누적 부족 — 점수 신뢰도 낮음</div>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">이 카테고리에 표시할 항목이 없습니다.</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</main>
+
+</body>
+</html>
